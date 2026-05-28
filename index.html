@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freedom Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        sage: {
+                            50: '#f4f7f4',
+                            100: '#e3ebe3',
+                            200: '#c7d8c7',
+                            300: '#9ebf9e',
+                            400: '#74a374',
+                            500: '#538653',
+                            600: '#3f6b3f',
+                            700: '#335533',
+                            800: '#2a442a',
+                            900: '#233823',
+                        },
+                        warm: {
+                            50: '#fdfcfa',
+                            100: '#faf7f0',
+                            200: '#f3ede0',
+                            300: '#e8dcc5',
+                            400: '#d9c5a3',
+                            500: '#c9ab7e',
+                            600: '#b8925e',
+                            700: '#9a7648',
+                            800: '#7d5f3e',
+                            900: '#664f35',
+                        },
+                        ink: {
+                            50: '#f6f6f7',
+                            100: '#e2e2e5',
+                            200: '#c5c5cc',
+                            300: '#a0a0ab',
+                            400: '#7a7a87',
+                            500: '#5c5c67',
+                            600: '#484851',
+                            700: '#3d3d44',
+                            800: '#343439',
+                            900: '#1e1e22',
+                            950: '#121215',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .timer-digit {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .glass-dark {
+            background: rgba(30, 30, 34, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.5s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.02); opacity: 1; }
+        }
+        .breathe { animation: breathe 4s ease-in-out infinite; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-up { animation: slideUp 0.6s ease-out forwards; }
+        .slide-up-d1 { animation: slideUp 0.6s ease-out 0.1s forwards; opacity: 0; }
+        .slide-up-d2 { animation: slideUp 0.6s ease-out 0.2s forwards; opacity: 0; }
+        .slide-up-d3 { animation: slideUp 0.6s ease-out 0.3s forwards; opacity: 0; }
+        .slide-up-d4 { animation: slideUp 0.6s ease-out 0.4s forwards; opacity: 0; }
+        .milestone-card {
+            transition: all 0.3s ease;
+        }
+        .milestone-card:hover {
+            transform: translateY(-2px);
+        }
+        .milestone-card.achieved {
+            border-color: #538653;
+            background: linear-gradient(135deg, rgba(83, 134, 83, 0.08) 0%, rgba(83, 134, 83, 0.03) 100%);
+        }
+        .milestone-card.achieved .milestone-icon {
+            color: #538653;
+        }
+        .milestone-card.current {
+            border-color: #c9ab7e;
+            background: linear-gradient(135deg, rgba(201, 171, 126, 0.08) 0%, rgba(201, 171, 126, 0.03) 100%);
+        }
+        .milestone-card.current .milestone-icon {
+            color: #c9ab7e;
+        }
+        /* Confetti */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        /* Toast */
+        @keyframes toastIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes toastOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+        .toast-in { animation: toastIn 0.4s ease-out forwards; }
+        .toast-out { animation: toastOut 0.4s ease-in forwards; }
+        /* Modal */
+        .modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c5c5cc; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a0a0ab; }
+    </style>
+<base target="_blank">
+</head>
+<body class="bg-warm-50 text-ink-900 min-h-screen">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 glass">
+        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-sage-600 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <span class="font-bold text-lg tracking-tight text-ink-900">Freedom Tracker</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="exportData()" class="p-2 rounded-lg hover:bg-ink-100 transition-colors text-ink-500 hover:text-ink-700" title="Export data">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                </button>
+                <label class="p-2 rounded-lg hover:bg-ink-100 transition-colors text-ink-500 hover:text-ink-700 cursor-pointer" title="Import data">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(this)">
+                </label>
+                <button onclick="showInfoModal()" class="p-2 rounded-lg hover:bg-ink-100 transition-colors text-ink-500 hover:text-ink-700" title="About">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-4 pb-20 pt-6 space-y-6">
+
+        <!-- Hero Timer Card -->
+        <section class="slide-up">
+            <div class="bg-white rounded-2xl shadow-sm border border-ink-100 overflow-hidden">
+                <div class="px-6 pt-6 pb-4 text-center">
+                    <p class="text-sm font-medium text-ink-400 uppercase tracking-wider mb-1">Time Since Last Gambling Activity</p>
+                    <div id="timer-display" class="timer-digit font-mono text-5xl sm:text-6xl font-bold text-ink-900 tracking-tight leading-none my-4 breathe">
+                        00:00:00
+                    </div>
+                    <p id="start-date" class="text-sm text-ink-400">Started: --</p>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="px-6 pb-6">
+                    <div class="flex items-center justify-between text-xs text-ink-400 mb-2">
+                        <span>Progress to next milestone</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="h-2 bg-ink-100 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-sage-500 rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="px-6 pb-6 flex gap-3">
+                    <button onclick="resetTimer()" class="flex-1 bg-sage-600 hover:bg-sage-700 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 active:scale-[0.98] shadow-sm hover:shadow-md flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Reset Timer
+                    </button>
+                    <button onclick="showRelapseModal()" class="flex-1 bg-warm-100 hover:bg-warm-200 text-warm-800 font-semibold py-3 px-4 rounded-xl transition-all duration-200 active:scale-[0.98] border border-warm-200 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        Log Relapse
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats Grid -->
+        <section class="slide-up-d1">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white rounded-xl p-4 border border-ink-100 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-7 h-7 rounded-lg bg-sage-100 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-ink-500 uppercase tracking-wider">Best Streak</span>
+                    </div>
+                    <p id="best-streak" class="text-2xl font-bold text-ink-900">--</p>
+                    <p class="text-xs text-ink-400 mt-1">Personal record</p>
+                </div>
+                <div class="bg-white rounded-xl p-4 border border-ink-100 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-7 h-7 rounded-lg bg-warm-100 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-warm-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-ink-500 uppercase tracking-wider">Total Days</span>
+                    </div>
+                    <p id="total-days" class="text-2xl font-bold text-ink-900">--</p>
+                    <p class="text-xs text-ink-400 mt-1">All time tracked</p>
+                </div>
+                <div class="bg-white rounded-xl p-4 border border-ink-100 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-7 h-7 rounded-lg bg-ink-100 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-ink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-ink-500 uppercase tracking-wider">Attempts</span>
+                    </div>
+                    <p id="total-attempts" class="text-2xl font-bold text-ink-900">--</p>
+                    <p class="text-xs text-ink-400 mt-1">Total resets</p>
+                </div>
+                <div class="bg-white rounded-xl p-4 border border-ink-100 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-7 h-7 rounded-lg bg-sage-100 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-ink-500 uppercase tracking-wider">Success Rate</span>
+                    </div>
+                    <p id="success-rate" class="text-2xl font-bold text-ink-900">--</p>
+                    <p class="text-xs text-ink-400 mt-1">Based on attempts</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Milestones -->
+        <section class="slide-up-d2">
+            <div class="bg-white rounded-2xl border border-ink-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-ink-100">
+                    <h2 class="font-bold text-ink-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                        </svg>
+                        Milestones
+                    </h2>
+                </div>
+                <div id="milestones-list" class="divide-y divide-ink-50">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Money Saved -->
+        <section class="slide-up-d3">
+            <div class="bg-white rounded-2xl border border-ink-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-ink-100">
+                    <h2 class="font-bold text-ink-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Money Saved
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="flex items-end justify-between mb-4">
+                        <div>
+                            <p class="text-sm text-ink-500 mb-1">Estimated savings</p>
+                            <p id="money-saved" class="text-3xl font-bold text-sage-600">$0.00</p>
+                        </div>
+                        <button onclick="showMoneyModal()" class="text-sm text-sage-600 hover:text-sage-700 font-medium underline underline-offset-2">
+                            Edit estimate
+                        </button>
+                    </div>
+                    <div class="h-2 bg-ink-100 rounded-full overflow-hidden">
+                        <div id="money-bar" class="h-full bg-sage-500 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                    <p class="text-xs text-ink-400 mt-2">Based on your daily spending estimate</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Motivational Quote -->
+        <section class="slide-up-d4">
+            <div class="bg-sage-600 rounded-2xl p-6 text-white relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2"></div>
+                <svg class="w-8 h-8 text-white/30 mb-3" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/>
+                </svg>
+                <p id="quote-text" class="text-lg font-medium leading-relaxed relative z-10">"The best time to plant a tree was 20 years ago. The second best time is now."</p>
+                <p id="quote-author" class="text-sm text-white/70 mt-3 relative z-10">— Chinese Proverb</p>
+                <button onclick="newQuote()" class="absolute top-4 right-4 p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- History -->
+        <section class="slide-up-d4">
+            <div class="bg-white rounded-2xl border border-ink-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-ink-100 flex items-center justify-between">
+                    <h2 class="font-bold text-ink-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-ink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        History
+                    </h2>
+                    <button onclick="clearHistory()" class="text-xs text-ink-400 hover:text-red-500 transition-colors">Clear all</button>
+                </div>
+                <div id="history-list" class="divide-y divide-ink-50 max-h-80 overflow-y-auto">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center py-6">
+            <p class="text-xs text-ink-400">Your data is stored locally in your browser. No backend, no tracking.</p>
+        </footer>
+    </main>
+
+    <!-- Relapse Modal -->
+    <div id="relapse-modal" class="fixed inset-0 z-[60] hidden">
+        <div class="modal-overlay absolute inset-0 bg-ink-900/40 backdrop-blur-sm" onclick="closeRelapseModal()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-md p-6 transform scale-95 opacity-0">
+                <h3 class="text-xl font-bold text-ink-900 mb-2">Log a Relapse</h3>
+                <p class="text-sm text-ink-500 mb-6">It's okay. Every setback is a setup for a comeback. Log what happened so you can learn from it.</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-ink-700 mb-1.5">Date & Time of relapse</label>
+                        <input type="datetime-local" id="relapse-datetime" class="w-full px-3 py-2.5 rounded-xl border border-ink-200 bg-ink-50 text-ink-900 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-ink-700 mb-1.5">What triggered it?</label>
+                        <select id="relapse-trigger" class="w-full px-3 py-2.5 rounded-xl border border-ink-200 bg-ink-50 text-ink-900 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-transparent">
+                            <option value="">Select a trigger...</option>
+                            <option value="stress">Stress / Anxiety</option>
+                            <option value="boredom">Boredom</option>
+                            <option value="social">Social pressure</option>
+                            <option value="financial">Financial pressure</option>
+                            <option value="habit">Automatic habit</option>
+                            <option value="emotional">Emotional distress</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-ink-700 mb-1.5">Notes (optional)</label>
+                        <textarea id="relapse-notes" rows="3" class="w-full px-3 py-2.5 rounded-xl border border-ink-200 bg-ink-50 text-ink-900 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-transparent resize-none" placeholder="How are you feeling? What can you do differently next time?"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mt-6">
+                    <button onclick="closeRelapseModal()" class="flex-1 py-2.5 rounded-xl border border-ink-200 text-ink-600 font-medium hover:bg-ink-50 transition-colors">Cancel</button>
+                    <button onclick="confirmRelapse()" class="flex-1 py-2.5 rounded-xl bg-warm-500 hover:bg-warm-600 text-white font-medium transition-colors">Log & Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Start Time Modal -->
+    <div id="edit-time-modal" class="fixed inset-0 z-[60] hidden">
+        <div class="modal-overlay absolute inset-0 bg-ink-900/40 backdrop-blur-sm" onclick="closeEditTimeModal()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 transform scale-95 opacity-0">
+                <h3 class="text-xl font-bold text-ink-900 mb-2">Edit Start Time</h3>
+                <p class="text-sm text-ink-500 mb-6">Set when your current streak began. This is useful if you know the exact date/time of your last gambling activity.</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-ink-700 mb-1.5">Last gambling activity</label>
+                        <input type="datetime-local" id="edit-start-time" class="w-full px-3 py-2.5 rounded-xl border border-ink-200 bg-ink-50 text-ink-900 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mt-6">
+                    <button onclick="closeEditTimeModal()" class="flex-1 py-2.5 rounded-xl border border-ink-200 text-ink-600 font-medium hover:bg-ink-50 transition-colors">Cancel</button>
+                    <button onclick="saveStartTime()" class="flex-1 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-medium transition-colors">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Money Modal -->
+    <div id="money-modal" class="fixed inset-0 z-[60] hidden">
+        <div class="modal-overlay absolute inset-0 bg-ink-900/40 backdrop-blur-sm" onclick="closeMoneyModal()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 transform scale-95 opacity-0">
+                <h3 class="text-xl font-bold text-ink-900 mb-2">Daily Spending Estimate</h3>
+                <p class="text-sm text-ink-500 mb-6">How much did you typically spend on gambling per day?</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-ink-700 mb-1.5">Amount per day</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 font-medium">$</span>
+                            <input type="number" id="daily-spend" min="0" step="0.01" class="w-full pl-8 pr-3 py-2.5 rounded-xl border border-ink-200 bg-ink-50 text-ink-900 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-transparent" placeholder="0.00">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mt-6">
+                    <button onclick="closeMoneyModal()" class="flex-1 py-2.5 rounded-xl border border-ink-200 text-ink-600 font-medium hover:bg-ink-50 transition-colors">Cancel</button>
+                    <button onclick="saveMoneySettings()" class="flex-1 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-medium transition-colors">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div id="info-modal" class="fixed inset-0 z-[60] hidden">
+        <div class="modal-overlay absolute inset-0 bg-ink-900/40 backdrop-blur-sm" onclick="closeInfoModal()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-md p-6 transform scale-95 opacity-0">
+                <h3 class="text-xl font-bold text-ink-900 mb-4">About Freedom Tracker</h3>
+                <div class="space-y-3 text-sm text-ink-600">
+                    <p>This is a simple, private tool to help you track your journey away from gambling. No data leaves your device — everything is stored in your browser's local storage.</p>
+                    <p><strong>Features:</strong></p>
+                    <ul class="list-disc list-inside space-y-1 ml-2">
+                        <li>Live timer since last gambling activity</li>
+                        <li>Milestone tracking with visual progress</li>
+                        <li>Money saved calculator</li>
+                        <li>Relapse logging with triggers</li>
+                        <li>Export/import your data as JSON</li>
+                    </ul>
+                    <p class="mt-4 text-xs text-ink-400">If you're struggling with gambling addiction, please reach out to a professional. In the US, call <strong>1-800-522-4700</strong> (National Council on Problem Gambling).</p>
+                </div>
+                <button onclick="closeInfoModal()" class="w-full mt-6 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-medium transition-colors">Got it</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════
+        //  CUSTOMIZE YOUR START TIME HERE
+        //  Uncomment and edit the line below to set a custom start time.
+        //  Format: "YYYY-MM-DDTHH:MM" (24-hour format)
+        //  Example: "2026-05-20T14:30" means May 20, 2026 at 2:30 PM
+        // ═══════════════════════════════════════════════════════════════
+        // const CUSTOM_START_TIME = "2026-05-20T14:30";
+        const CUSTOM_START_TIME = null;  // Set to a string to override, or null to use "now"
+
+        // ═══════════════════════════════════════════════════════════════
+
+        const MILESTONES = [
+            { hours: 1, label: '1 Hour', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+            { hours: 6, label: '6 Hours', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+            { hours: 12, label: '12 Hours', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+            { hours: 24, label: '1 Day', icon: 'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z' },
+            { hours: 48, label: '2 Days', icon: 'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z' },
+            { hours: 72, label: '3 Days', icon: 'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z' },
+            { hours: 168, label: '1 Week', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+            { hours: 336, label: '2 Weeks', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+            { hours: 720, label: '1 Month', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+            { hours: 2160, label: '3 Months', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+            { hours: 4320, label: '6 Months', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+            { hours: 8760, label: '1 Year', icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' },
+        ];
+
+        const QUOTES = [
+            { text: "The best time to plant a tree was 20 years ago. The second best time is now.", author: "Chinese Proverb" },
+            { text: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" },
+            { text: "Progress, not perfection.", author: "Unknown" },
+            { text: "It does not matter how slowly you go as long as you do not stop.", author: "Confucius" },
+            { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+            { text: "Fall seven times, stand up eight.", author: "Japanese Proverb" },
+            { text: "Your future is created by what you do today, not tomorrow.", author: "Robert Kiyosaki" },
+            { text: "Small steps in the right direction can turn out to be the biggest step of your life.", author: "Unknown" },
+            { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+            { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+            { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
+            { text: "Every moment is a fresh beginning.", author: "T.S. Eliot" },
+        ];
+
+        const STORAGE_KEY = 'freedom_tracker_data';
+
+        // ==================== STATE ====================
+        let data = loadData();
+        let timerInterval;
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // If CUSTOM_START_TIME is set, override the stored startTime
+                    if (CUSTOM_START_TIME) {
+                        parsed.startTime = new Date(CUSTOM_START_TIME).getTime();
+                    }
+                    return parsed;
+                }
+            } catch (e) {}
+            return getDefaultData();
+        }
+
+        function getDefaultData() {
+            const startTime = CUSTOM_START_TIME 
+                ? new Date(CUSTOM_START_TIME).getTime() 
+                : Date.now();
+            return {
+                startTime: startTime,
+                bestStreakMs: 0,
+                totalAttempts: 1,
+                dailySpend: 0,
+                history: [{
+                    type: 'start',
+                    timestamp: startTime,
+                    note: CUSTOM_START_TIME ? 'Custom start time set' : 'Started tracking'
+                }],
+                relapses: []
+            };
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // ==================== TIMER ====================
+        function formatDuration(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (days > 0) {
+                return `${days}d ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function formatShortDuration(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const days = Math.floor(seconds / 86400);
+            if (days > 0) return `${days}d`;
+            const hours = Math.floor(seconds / 3600);
+            if (hours > 0) return `${hours}h`;
+            const mins = Math.floor(seconds / 60);
+            return `${mins}m`;
+        }
+
+        function updateTimer() {
+            const now = Date.now();
+            const elapsed = now - data.startTime;
+
+            document.getElementById('timer-display').textContent = formatDuration(elapsed);
+            document.getElementById('start-date').textContent = `Started: ${new Date(data.startTime).toLocaleString()}`;
+
+            // Update best streak
+            if (elapsed > data.bestStreakMs) {
+                data.bestStreakMs = elapsed;
+                saveData();
+            }
+
+            // Update progress to next milestone
+            updateProgress(elapsed);
+            updateMilestones(elapsed);
+            updateStats(elapsed);
+            updateMoneySaved(elapsed);
+        }
+
+        function updateProgress(elapsedMs) {
+            const elapsedHours = elapsedMs / (1000 * 60 * 60);
+            let nextMilestone = MILESTONES.find(m => m.hours > elapsedHours);
+            let prevMilestone = [...MILESTONES].reverse().find(m => m.hours <= elapsedHours);
+
+            if (!nextMilestone) {
+                document.getElementById('progress-bar').style.width = '100%';
+                document.getElementById('progress-text').textContent = '100%';
+                return;
+            }
+
+            const prevHours = prevMilestone ? prevMilestone.hours : 0;
+            const totalGap = nextMilestone.hours - prevHours;
+            const progress = ((elapsedHours - prevHours) / totalGap) * 100;
+
+            document.getElementById('progress-bar').style.width = `${Math.min(progress, 100)}%`;
+            document.getElementById('progress-text').textContent = `${Math.round(progress)}% to ${nextMilestone.label}`;
+        }
+
+        // ==================== MILESTONES ====================
+        function updateMilestones(elapsedMs) {
+            const elapsedHours = elapsedMs / (1000 * 60 * 60);
+            const container = document.getElementById('milestones-list');
+
+            container.innerHTML = MILESTONES.map((m, i) => {
+                const achieved = elapsedHours >= m.hours;
+                const isCurrent = !achieved && (i === 0 || elapsedHours >= MILESTONES[i-1].hours);
+
+                return `
+                    <div class="milestone-card px-6 py-3.5 flex items-center gap-3 ${achieved ? 'achieved' : ''} ${isCurrent ? 'current' : ''} border-l-4 ${achieved ? 'border-l-sage-500' : isCurrent ? 'border-l-warm-400' : 'border-l-transparent'}">
+                        <div class="milestone-icon w-8 h-8 rounded-lg ${achieved ? 'bg-sage-100' : isCurrent ? 'bg-warm-100' : 'bg-ink-50'} flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4 ${achieved ? 'text-sage-600' : isCurrent ? 'text-warm-600' : 'text-ink-300'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${achieved ? 'M5 13l4 4L19 7' : m.icon}"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold text-sm ${achieved ? 'text-sage-700' : isCurrent ? 'text-warm-700' : 'text-ink-500'}">${m.label}</p>
+                            ${achieved ? '<p class="text-xs text-sage-500">Achieved!</p>' : ''}
+                        </div>
+                        ${achieved ? `
+                            <svg class="w-5 h-5 text-sage-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== STATS ====================
+        function updateStats(elapsedMs) {
+            document.getElementById('best-streak').textContent = formatShortDuration(data.bestStreakMs);
+
+            const totalDays = data.history.reduce((sum, h, i) => {
+                if (i === 0) return 0;
+                const prev = data.history[i-1];
+                const duration = h.timestamp - prev.timestamp;
+                return sum + (duration / (1000 * 60 * 60 * 24));
+            }, elapsedMs / (1000 * 60 * 60 * 24));
+            document.getElementById('total-days').textContent = Math.floor(totalDays) + 'd';
+
+            document.getElementById('total-attempts').textContent = data.totalAttempts;
+
+            const successRate = data.totalAttempts > 0 
+                ? Math.round(((data.totalAttempts - data.relapses.length) / data.totalAttempts) * 100)
+                : 100;
+            document.getElementById('success-rate').textContent = successRate + '%';
+        }
+
+        // ==================== MONEY ====================
+        function updateMoneySaved(elapsedMs) {
+            const days = elapsedMs / (1000 * 60 * 60 * 24);
+            const saved = days * data.dailySpend;
+            document.getElementById('money-saved').textContent = '$' + saved.toFixed(2);
+
+            // Visual bar (max $10k for full bar)
+            const pct = Math.min((saved / 10000) * 100, 100);
+            document.getElementById('money-bar').style.width = pct + '%';
+        }
+
+        // ==================== HISTORY ====================
+        function updateHistory() {
+            const container = document.getElementById('history-list');
+            if (data.history.length === 0) {
+                container.innerHTML = '<div class="px-6 py-8 text-center text-sm text-ink-400">No history yet</div>';
+                return;
+            }
+
+            container.innerHTML = [...data.history].reverse().map(h => {
+                const date = new Date(h.timestamp);
+                const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+                let icon, color, label;
+                if (h.type === 'start') {
+                    icon = 'M13 10V3L4 14h7v7l9-11h-7z';
+                    color = 'text-sage-600 bg-sage-100';
+                    label = 'Started tracking';
+                } else if (h.type === 'reset') {
+                    icon = 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15';
+                    color = 'text-sage-600 bg-sage-100';
+                    label = 'Reset timer';
+                } else if (h.type === 'relapse') {
+                    icon = 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z';
+                    color = 'text-warm-600 bg-warm-100';
+                    label = 'Relapse logged';
+                } else if (h.type === 'edit') {
+                    icon = 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z';
+                    color = 'text-ink-600 bg-ink-100';
+                    label = 'Start time edited';
+                }
+
+                return `
+                    <div class="px-6 py-3.5 flex items-start gap-3 hover:bg-ink-50 transition-colors">
+                        <div class="w-8 h-8 rounded-lg ${color} flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${icon}"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium text-sm text-ink-900">${label}</p>
+                            ${h.trigger ? `<p class="text-xs text-ink-500 mt-0.5">Trigger: ${h.trigger}</p>` : ''}
+                            ${h.note ? `<p class="text-xs text-ink-400 mt-0.5 italic">"${h.note}"</p>` : ''}
+                            <p class="text-xs text-ink-400 mt-1">${dateStr} at ${timeStr}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== ACTIONS ====================
+        function resetTimer() {
+            const now = Date.now();
+            const prevDuration = now - data.startTime;
+
+            if (prevDuration > data.bestStreakMs) {
+                data.bestStreakMs = prevDuration;
+            }
+
+            data.startTime = now;
+            data.totalAttempts++;
+            data.history.push({
+                type: 'reset',
+                timestamp: now,
+                note: 'Manual reset'
+            });
+            saveData();
+            updateTimer();
+            updateHistory();
+            showToast('Timer reset. New streak started!', 'success');
+        }
+
+        function showRelapseModal() {
+            // Default to current time
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('relapse-datetime').value = now.toISOString().slice(0, 16);
+
+            const modal = document.getElementById('relapse-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.querySelector('.modal-overlay').style.opacity = '1';
+                modal.querySelector('.modal-content').style.transform = 'scale(1)';
+                modal.querySelector('.modal-content').style.opacity = '1';
+            }, 10);
+        }
+
+        function closeRelapseModal() {
+            const modal = document.getElementById('relapse-modal');
+            modal.querySelector('.modal-overlay').style.opacity = '0';
+            modal.querySelector('.modal-content').style.transform = 'scale(0.95)';
+            modal.querySelector('.modal-content').style.opacity = '0';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.getElementById('relapse-trigger').value = '';
+                document.getElementById('relapse-notes').value = '';
+            }, 300);
+        }
+
+        function confirmRelapse() {
+            const datetimeVal = document.getElementById('relapse-datetime').value;
+            const relapseTime = datetimeVal ? new Date(datetimeVal).getTime() : Date.now();
+            const prevDuration = relapseTime - data.startTime;
+
+            if (prevDuration > data.bestStreakMs) {
+                data.bestStreakMs = prevDuration;
+            }
+
+            const trigger = document.getElementById('relapse-trigger').value;
+            const note = document.getElementById('relapse-notes').value.trim();
+
+            data.startTime = relapseTime;  // New streak starts at relapse time
+            data.totalAttempts++;
+            data.relapses.push({
+                timestamp: relapseTime,
+                trigger: trigger,
+                note: note
+            });
+            data.history.push({
+                type: 'relapse',
+                timestamp: relapseTime,
+                trigger: trigger || undefined,
+                note: note || undefined
+            });
+            saveData();
+            updateTimer();
+            updateHistory();
+            closeRelapseModal();
+            showToast('Relapse logged. Every day is a new chance.', 'info');
+        }
+
+        // ==================== EDIT START TIME ====================
+        function showEditTimeModal() {
+            const startDate = new Date(data.startTime);
+            startDate.setMinutes(startDate.getMinutes() - startDate.getTimezoneOffset());
+            document.getElementById('edit-start-time').value = startDate.toISOString().slice(0, 16);
+
+            const modal = document.getElementById('edit-time-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.querySelector('.modal-overlay').style.opacity = '1';
+                modal.querySelector('.modal-content').style.transform = 'scale(1)';
+                modal.querySelector('.modal-content').style.opacity = '1';
+            }, 10);
+        }
+
+        function closeEditTimeModal() {
+            const modal = document.getElementById('edit-time-modal');
+            modal.querySelector('.modal-overlay').style.opacity = '0';
+            modal.querySelector('.modal-content').style.transform = 'scale(0.95)';
+            modal.querySelector('.modal-content').style.opacity = '0';
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function saveStartTime() {
+            const val = document.getElementById('edit-start-time').value;
+            if (!val) {
+                showToast('Please select a date and time', 'error');
+                return;
+            }
+
+            const newStartTime = new Date(val).getTime();
+            const now = Date.now();
+
+            if (newStartTime > now) {
+                showToast('Start time cannot be in the future', 'error');
+                return;
+            }
+
+            // Calculate the streak that just ended
+            const prevDuration = now - data.startTime;
+            if (prevDuration > data.bestStreakMs) {
+                data.bestStreakMs = prevDuration;
+            }
+
+            data.startTime = newStartTime;
+            data.history.push({
+                type: 'edit',
+                timestamp: now,
+                note: `Start time changed to ${new Date(newStartTime).toLocaleString()}`
+            });
+            saveData();
+            updateTimer();
+            updateHistory();
+            closeEditTimeModal();
+            showToast('Start time updated successfully', 'success');
+        }
+
+        // ==================== MONEY ====================
+        function showMoneyModal() {
+            document.getElementById('daily-spend').value = data.dailySpend || '';
+            const modal = document.getElementById('money-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.querySelector('.modal-overlay').style.opacity = '1';
+                modal.querySelector('.modal-content').style.transform = 'scale(1)';
+                modal.querySelector('.modal-content').style.opacity = '1';
+            }, 10);
+        }
+
+        function closeMoneyModal() {
+            const modal = document.getElementById('money-modal');
+            modal.querySelector('.modal-overlay').style.opacity = '0';
+            modal.querySelector('.modal-content').style.transform = 'scale(0.95)';
+            modal.querySelector('.modal-content').style.opacity = '0';
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function saveMoneySettings() {
+            const val = parseFloat(document.getElementById('daily-spend').value) || 0;
+            data.dailySpend = val;
+            saveData();
+            updateTimer();
+            closeMoneyModal();
+            showToast('Daily spending estimate updated', 'success');
+        }
+
+        function showInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.querySelector('.modal-overlay').style.opacity = '1';
+                modal.querySelector('.modal-content').style.transform = 'scale(1)';
+                modal.querySelector('.modal-content').style.opacity = '1';
+            }, 10);
+        }
+
+        function closeInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.querySelector('.modal-overlay').style.opacity = '0';
+            modal.querySelector('.modal-content').style.transform = 'scale(0.95)';
+            modal.querySelector('.modal-content').style.opacity = '0';
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function clearHistory() {
+            if (!confirm('Are you sure you want to clear all history? This cannot be undone.')) return;
+            data.history = [{
+                type: 'start',
+                timestamp: data.startTime,
+                note: 'Started tracking'
+            }];
+            data.relapses = [];
+            saveData();
+            updateHistory();
+            showToast('History cleared', 'info');
+        }
+
+        // ==================== QUOTES ====================
+        function newQuote() {
+            const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+            document.getElementById('quote-text').textContent = `"${q.text}"`;
+            document.getElementById('quote-author').textContent = `— ${q.author}`;
+        }
+
+        // ==================== EXPORT/IMPORT ====================
+        function exportData() {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `freedom-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Data exported successfully', 'success');
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.startTime && imported.history) {
+                        data = imported;
+                        saveData();
+                        updateTimer();
+                        updateHistory();
+                        showToast('Data imported successfully', 'success');
+                    } else {
+                        showToast('Invalid backup file', 'error');
+                    }
+                } catch (err) {
+                    showToast('Failed to import data', 'error');
+                }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        // ==================== TOAST ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-sage-600 text-white',
+                error: 'bg-red-500 text-white',
+                info: 'bg-ink-800 text-white'
+            };
+
+            toast.className = `toast-in px-4 py-3 rounded-xl shadow-lg ${colors[type]} text-sm font-medium flex items-center gap-2 min-w-[200px]`;
+            toast.innerHTML = `
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('toast-in');
+                toast.classList.add('toast-out');
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
+        // ==================== INIT ====================
+        function init() {
+            updateTimer();
+            updateHistory();
+            newQuote();
+
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
